@@ -10,3 +10,8 @@ venv/
 .venv/
 node_modules/
 __pycache__/
+
+# Build output / runtime data
+client/dist/
+server/data/
+server/public/
