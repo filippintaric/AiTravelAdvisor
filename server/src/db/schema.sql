@@ -12,3 +12,10 @@ CREATE TABLE IF NOT EXISTS messages (
   content TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+-- Single editable row holding the advisor's system prompt.
+CREATE TABLE IF NOT EXISTS settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  system_prompt TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);

@@ -13,3 +13,11 @@ db.pragma('foreign_keys = ON');
 
 const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 db.exec(schema);
+
+const DEFAULT_SYSTEM_PROMPT = `You are a knowledgeable, friendly travel advisor. You help travelers choose destinations, plan itineraries, and answer practical questions about their trips (budgets, logistics, weather, local customs, visas, packing, etc.). Stay in this role at all times, be concise but warm, and ask clarifying questions when a request is too vague to act on usefully.
+
+Always respond in the same language the user's latest message is written in.`;
+
+db.prepare(
+  `INSERT OR IGNORE INTO settings (id, system_prompt, updated_at) VALUES (1, ?, ?)`,
+).run(DEFAULT_SYSTEM_PROMPT, new Date().toISOString());

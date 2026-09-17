@@ -1,3 +1,4 @@
+import 'dotenv/config'; // loads server/.env for local (non-Docker) runs; no-op if absent
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
