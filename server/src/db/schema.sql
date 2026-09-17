@@ -19,3 +19,16 @@ CREATE TABLE IF NOT EXISTS settings (
   system_prompt TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+-- Durable facts about the traveler, extracted from past conversations, used
+-- to give the advisor continuity across separate conversations. A fact that
+-- gets corrected/replaced is kept (superseded_by set) rather than deleted.
+CREATE TABLE IF NOT EXISTS traveler_facts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fact TEXT NOT NULL,
+  category TEXT NOT NULL,
+  source_conversation_id INTEGER REFERENCES conversations(id) ON DELETE SET NULL,
+  superseded_by INTEGER REFERENCES traveler_facts(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);

@@ -9,12 +9,18 @@ body {
 }
 
 .app {
-  max-width: 640px;
+  max-width: 900px;
   margin: 0 auto;
   height: 100vh;
   display: flex;
-  flex-direction: column;
   background: #fff;
+}
+
+.chat-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 header {
@@ -25,6 +31,92 @@ header {
 header h1 {
   font-size: 1.1rem;
   margin: 0;
+}
+
+.conversation-list {
+  width: 260px;
+  flex-shrink: 0;
+  border-right: 1px solid #e0e0e0;
+  display: flex;
+  flex-direction: column;
+}
+
+.new-conversation-btn {
+  margin: 1rem;
+  padding: 0.5rem;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #2563eb;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.conversation-items {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.conversation-empty {
+  padding: 0 1rem;
+  color: #888;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.conversation-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.conversation-row:hover {
+  background: #f5f5f5;
+}
+
+.conversation-row.selected {
+  background: #dbeafe;
+}
+
+.conversation-info {
+  overflow: hidden;
+}
+
+.conversation-title {
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conversation-time {
+  font-size: 0.7rem;
+  color: #888;
+}
+
+.delete-btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #888;
+  font-size: 0.7rem;
+  padding: 0.25rem 0.4rem;
+  cursor: pointer;
+}
+
+.delete-btn:hover {
+  background: #eee;
+}
+
+.delete-btn.confirming {
+  background: #fee2e2;
+  color: #dc2626;
+  font-weight: 600;
 }
 
 .message-list {

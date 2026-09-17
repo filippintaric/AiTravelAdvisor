@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './db/index.js'; // initializes the SQLite file and schema on startup
 import { chatRouter } from './routes/chat.js';
+import { conversationsRouter } from './routes/conversations.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProduction = process.env.NODE_ENV === 'production';
@@ -18,6 +19,7 @@ if (!isProduction) {
 }
 
 app.use('/api/chat', chatRouter);
+app.use('/api/conversations', conversationsRouter);
 
 const publicDir = path.join(__dirname, '..', 'public');
 app.use(express.static(publicDir));
