@@ -1,4 +1,9 @@
+import { fetchJson } from './fetchJson.js';
+
 const FRANKFURTER_URL = 'https://api.frankfurter.app/latest';
+
+const UNAVAILABLE_MESSAGE =
+  'The live exchange rate service could not be reached ({reason}). Tell the traveler live exchange rate data is temporarily unavailable right now, rather than guessing at a rate.';
 
 export async function getExchangeRate({ from, to, amount } = {}) {
   if (!from || !to) {
@@ -10,15 +15,20 @@ export async function getExchangeRate({ from, to, amount } = {}) {
   const amt = amount && Number(amount) > 0 ? Number(amount) : 1;
 
   const params = new URLSearchParams({ amount: String(amt), from: fromCode, to: toCode });
-  const res = await fetch(`${FRANKFURTER_URL}?${params.toString()}`);
+  const result = await fetchJson(`${FRANKFURTER_URL}?${params.toString()}`);
 
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    return { error: `Exchange rate lookup failed (${res.status}): ${body}` };
+  if (!result.ok) {
+    // Frankfurter uses 404 for an unrecognized currency code - that's a real
+    // answer ("no rate for this pair"), not the service being unreachable.
+    if (result.status === 404) {
+      return {
+        error: `No exchange rate available for ${fromCode} to ${toCode} (Frankfurter only covers major/ECB-tracked currencies).`,
+      };
+    }
+    return { error: UNAVAILABLE_MESSAGE.replace('{reason}', result.error) };
   }
 
-  const data = await res.json();
-  const convertedAmount = data.rates?.[toCode];
+  const convertedAmount = result.data?.rates?.[toCode];
   if (convertedAmount === undefined) {
     return {
       error: `No exchange rate available for ${fromCode} to ${toCode} (Frankfurter only covers major/ECB-tracked currencies).`,
@@ -28,9 +38,9 @@ export async function getExchangeRate({ from, to, amount } = {}) {
   return {
     from: fromCode,
     to: toCode,
-    amount: data.amount,
+    amount: result.data.amount,
     convertedAmount,
-    rate: convertedAmount / data.amount,
-    date: data.date,
+    rate: convertedAmount / result.data.amount,
+    date: result.data.date,
   };
 }

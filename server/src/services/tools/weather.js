@@ -1,3 +1,5 @@
+import { fetchJson } from './fetchJson.js';
+
 const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
@@ -31,32 +33,34 @@ const WEATHER_CODE_DESCRIPTIONS = {
   99: 'Thunderstorm with heavy hail',
 };
 
+const UNAVAILABLE_MESSAGE =
+  'The live weather service could not be reached ({reason}). Tell the traveler live weather data is temporarily unavailable right now and suggest they check again shortly or look it up themselves, rather than guessing at conditions.';
+
 export async function getWeather({ location } = {}) {
   if (!location || typeof location !== 'string') {
     return { error: 'A location is required.' };
   }
 
-  const geoRes = await fetch(
+  const geo = await fetchJson(
     `${GEOCODE_URL}?name=${encodeURIComponent(location)}&count=1&language=en&format=json`,
   );
-  if (!geoRes.ok) {
-    return { error: `Geocoding lookup failed (${geoRes.status}).` };
+  if (!geo.ok) {
+    return { error: UNAVAILABLE_MESSAGE.replace('{reason}', geo.error) };
   }
 
-  const geoData = await geoRes.json();
-  const place = geoData.results?.[0];
+  const place = geo.data.results?.[0];
   if (!place) {
     return { error: `Could not find a location matching "${location}".` };
   }
 
-  const forecastRes = await fetch(
+  const forecast = await fetchJson(
     `${FORECAST_URL}?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&timezone=auto`,
   );
-  if (!forecastRes.ok) {
-    return { error: `Weather lookup failed (${forecastRes.status}).` };
+  if (!forecast.ok) {
+    return { error: UNAVAILABLE_MESSAGE.replace('{reason}', forecast.error) };
   }
 
-  const current = (await forecastRes.json()).current;
+  const current = forecast.data.current;
   if (!current) {
     return { error: 'Weather data unavailable for this location.' };
   }
