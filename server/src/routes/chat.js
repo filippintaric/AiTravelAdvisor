@@ -16,10 +16,19 @@ const findConversation = db.prepare(`SELECT id FROM conversations WHERE id = ?`)
 const insertMessage = db.prepare(
   `INSERT INTO messages (conversation_id, role, content, created_at) VALUES (?, ?, ?, ?)`,
 );
-const listMessages = db.prepare(
-  `SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id ASC`,
+// Bounds the context sent to the model regardless of how long a conversation
+// gets ("travelers may chat extensively"). Recent conversational nuance older
+// than this window is lost, but durable details already went through
+// extractAndStoreFacts and persist there instead - see services/memory.js.
+const HISTORY_WINDOW = 20;
+const listRecentMessages = db.prepare(
+  `SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT ?`,
 );
 const getSystemPrompt = db.prepare(`SELECT system_prompt FROM settings WHERE id = 1`);
+
+function getHistoryForLLM(conversationId) {
+  return listRecentMessages.all(conversationId, HISTORY_WINDOW).reverse();
+}
 
 function titleFrom(text) {
   return text.length > 60 ? `${text.slice(0, 57)}...` : text;
@@ -68,7 +77,7 @@ chatRouter.post('/', async (req, res) => {
 
   const { system_prompt: basePrompt } = getSystemPrompt.get();
   const systemPrompt = buildSystemPrompt(basePrompt, convId);
-  const history = listMessages.all(convId);
+  const history = getHistoryForLLM(convId);
   const llmMessages = [{ role: 'system', content: systemPrompt }, ...history];
 
   let replyContent;
