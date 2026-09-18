@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
-import { getChatCompletion } from '../services/llm.js';
+import { getChatCompletionWithTools } from '../services/llm.js';
 import { getActiveFacts, extractAndStoreFacts } from '../services/memory.js';
 import { extractAndApplyTripPlanUpdates } from '../services/tripPlanExtraction.js';
 import { getTripPlanForConversation, formatTripPlanForPrompt } from '../services/tripPlan.js';
+import { TOOL_SCHEMAS, callTool } from '../services/tools/index.js';
 
 export const chatRouter = Router();
 
@@ -27,8 +28,9 @@ function titleFrom(text) {
 function buildSystemPrompt(basePrompt, conversationId) {
   const activeFacts = getActiveFacts();
   const todayLine = `\n\nToday's date is ${new Date().toISOString().slice(0, 10)}. Use this to resolve relative or partial dates the traveler mentions (e.g. "next month", "June 5") to actual future dates.`;
+  const toolsLine = `\n\nYou have live tools available for current weather and currency exchange rates. Call them whenever the traveler's question depends on real-time data instead of guessing or relying on outdated knowledge.`;
 
-  let prompt = basePrompt + todayLine;
+  let prompt = basePrompt + todayLine + toolsLine;
 
   if (activeFacts.length > 0) {
     const factsList = activeFacts.map((f) => `- ${f.fact}`).join('\n');
@@ -71,7 +73,7 @@ chatRouter.post('/', async (req, res) => {
 
   let replyContent;
   try {
-    replyContent = await getChatCompletion(llmMessages);
+    replyContent = await getChatCompletionWithTools(llmMessages, TOOL_SCHEMAS, callTool);
   } catch (err) {
     console.error('OpenRouter call failed:', err);
     return res.status(502).json({
