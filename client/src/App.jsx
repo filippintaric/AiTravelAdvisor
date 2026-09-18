@@ -3,10 +3,12 @@ import MessageList from './components/MessageList.jsx';
 import ChatInput from './components/ChatInput.jsx';
 import ConversationList from './components/ConversationList.jsx';
 import TripPlanPanel from './components/TripPlanPanel.jsx';
+import SettingsPage from './components/SettingsPage.jsx';
 import { sendMessage } from './api/chat.js';
 import { listConversations, getConversation, deleteConversation } from './api/conversations.js';
 
 export default function App() {
+  const [view, setView] = useState('chat'); // 'chat' | 'settings'
   const [conversations, setConversations] = useState([]);
   const [conversationId, setConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -72,22 +74,45 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <ConversationList
-        conversations={conversations}
-        selectedId={conversationId}
-        onSelect={handleSelect}
-        onNew={handleNew}
-        onDelete={handleDelete}
-      />
-      <div className="chat-pane">
-        <header>
-          <h1>AI Travel Advisor</h1>
-        </header>
-        <MessageList messages={messages} />
-        <ChatInput onSend={handleSend} disabled={sending} />
-      </div>
-      <TripPlanPanel conversationId={conversationId} refreshKey={tripPlanRefreshKey} />
+    <div className="app-shell">
+      <nav className="top-nav">
+        <h1>AI Travel Advisor</h1>
+        <div className="nav-links">
+          <button
+            type="button"
+            className={view === 'chat' ? 'active' : ''}
+            onClick={() => setView('chat')}
+          >
+            Chat
+          </button>
+          <button
+            type="button"
+            className={view === 'settings' ? 'active' : ''}
+            onClick={() => setView('settings')}
+          >
+            Settings
+          </button>
+        </div>
+      </nav>
+
+      {view === 'settings' ? (
+        <SettingsPage />
+      ) : (
+        <div className="app">
+          <ConversationList
+            conversations={conversations}
+            selectedId={conversationId}
+            onSelect={handleSelect}
+            onNew={handleNew}
+            onDelete={handleDelete}
+          />
+          <div className="chat-pane">
+            <MessageList messages={messages} />
+            <ChatInput onSend={handleSend} disabled={sending} />
+          </div>
+          <TripPlanPanel conversationId={conversationId} refreshKey={tripPlanRefreshKey} />
+        </div>
+      )}
     </div>
   );
 }
