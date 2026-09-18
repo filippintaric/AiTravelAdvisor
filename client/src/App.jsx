@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import MessageList from './components/MessageList.jsx';
 import ChatInput from './components/ChatInput.jsx';
 import ConversationList from './components/ConversationList.jsx';
+import TripPlanPanel from './components/TripPlanPanel.jsx';
 import { sendMessage } from './api/chat.js';
 import { listConversations, getConversation, deleteConversation } from './api/conversations.js';
 
@@ -10,6 +11,7 @@ export default function App() {
   const [conversationId, setConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
+  const [tripPlanRefreshKey, setTripPlanRefreshKey] = useState(0);
 
   const refreshConversations = useCallback(async () => {
     try {
@@ -58,6 +60,10 @@ export default function App() {
       setConversationId(data.conversationId);
       setMessages((prev) => [...prev, data.reply]);
       await refreshConversations();
+      // The advisor may update memory/trip-plan facts in the background after
+      // replying, so refresh the panel shortly after instead of only once now.
+      setTripPlanRefreshKey((k) => k + 1);
+      setTimeout(() => setTripPlanRefreshKey((k) => k + 1), 4000);
     } catch (err) {
       setMessages((prev) => [...prev, { role: 'assistant', content: `Error: ${err.message}` }]);
     } finally {
@@ -81,6 +87,7 @@ export default function App() {
         <MessageList messages={messages} />
         <ChatInput onSend={handleSend} disabled={sending} />
       </div>
+      <TripPlanPanel conversationId={conversationId} refreshKey={tripPlanRefreshKey} />
     </div>
   );
 }

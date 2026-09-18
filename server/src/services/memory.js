@@ -20,7 +20,7 @@ const supersedeFactStmt = db.prepare(
   `UPDATE traveler_facts SET superseded_by = ? WHERE id = ? AND superseded_by IS NULL`,
 );
 
-const EXTRACTION_SYSTEM_PROMPT = `You are a data-extraction assistant working behind the scenes for a travel advisor chatbot. Given the traveler's latest message, the advisor's reply, and a list of facts already known about this traveler, extract any new or updated durable facts worth remembering for future, separate conversations: stable preferences, constraints (budget, dietary, mobility), personal details, travel companions, and past or planned trips. Ignore small talk, one-off logistics, and anything not useful beyond this exchange.
+const EXTRACTION_SYSTEM_PROMPT = `You are a data-extraction assistant working behind the scenes for a travel advisor chatbot. Given a record of what just happened - either a chat exchange between the traveler and the advisor, or the traveler manually editing their trip plan in the app - plus a list of facts already known about this traveler, extract any new or updated durable facts worth remembering for future, separate conversations: stable preferences, constraints (budget, dietary, mobility), personal details, travel companions, and past or planned trips. Ignore small talk, one-off logistics, and anything not useful beyond this exchange.
 
 Respond with ONLY a JSON array, no prose, no markdown code fences. Each element must look like:
 { "fact": string (a short standalone sentence), "category": one of "preference" | "constraint" | "personal_detail" | "companion" | "history", "updates": number or null (the id of an existing known fact this corrects/replaces, if any) }
@@ -47,16 +47,17 @@ function parseFactsResponse(content) {
 }
 
 // Runs a small side-channel LLM call to pull durable facts out of one
-// exchange and merge them into traveler_facts. Meant to be fired without
-// awaiting from the chat route, so it never adds latency to the reply.
-export async function extractAndStoreFacts({ conversationId, userMessage, assistantReply }) {
+// chat exchange or manual trip-plan edit, and merge them into
+// traveler_facts. Meant to be fired without awaiting from the caller, so it
+// never adds latency to the chat reply or the save response.
+export async function extractAndStoreFacts({ conversationId, exchangeText }) {
   const activeFacts = getActiveFacts();
 
   const extractionMessages = [
     { role: 'system', content: EXTRACTION_SYSTEM_PROMPT },
     {
       role: 'user',
-      content: `Known facts:\n${formatKnownFacts(activeFacts)}\n\nLatest exchange:\nTraveler: ${userMessage}\nAdvisor: ${assistantReply}`,
+      content: `Known facts:\n${formatKnownFacts(activeFacts)}\n\n${exchangeText}`,
     },
   ];
 

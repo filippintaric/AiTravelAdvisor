@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
+import { getTripPlanForConversation } from '../services/tripPlan.js';
 
 export const conversationsRouter = Router();
 
@@ -35,6 +36,19 @@ conversationsRouter.get('/:id', (req, res) => {
   }
 
   res.json({ ...conversation, messages: listMessagesStmt.all(id) });
+});
+
+conversationsRouter.get('/:id/trip-plan', (req, res) => {
+  const id = parseId(req.params.id);
+  if (id === null) {
+    return res.status(400).json({ error: 'invalid conversation id' });
+  }
+
+  if (!findConversationStmt.get(id)) {
+    return res.status(404).json({ error: 'conversation not found' });
+  }
+
+  res.json(getTripPlanForConversation(id));
 });
 
 conversationsRouter.delete('/:id', (req, res) => {

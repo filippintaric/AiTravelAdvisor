@@ -1,6 +1,25 @@
+-- A trip plan is its own entity, not owned by a single conversation: several
+-- conversations about the same trip can link to one plan (see
+-- conversations.trip_plan_id below).
+CREATE TABLE IF NOT EXISTS trip_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT,
+  destination TEXT,
+  start_date TEXT,
+  end_date TEXT,
+  traveler_count INTEGER,
+  budget_amount REAL,
+  budget_currency TEXT,
+  notes TEXT,
+  days TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS conversations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT,
+  trip_plan_id INTEGER REFERENCES trip_plans(id) ON DELETE SET NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );

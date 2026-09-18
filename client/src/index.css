@@ -9,7 +9,7 @@ body {
 }
 
 .app {
-  max-width: 900px;
+  max-width: 1180px;
   margin: 0 auto;
   height: 100vh;
   display: flex;
@@ -176,4 +176,86 @@ header h1 {
 .chat-input button:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+.trip-plan-panel {
+  width: 300px;
+  flex-shrink: 0;
+  border-left: 1px solid #e0e0e0;
+  padding: 1rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.trip-plan-panel h2 {
+  font-size: 1rem;
+  margin: 0 0 0.25rem;
+}
+
+.trip-plan-panel h3 {
+  font-size: 0.85rem;
+  margin: 0.75rem 0 0.4rem;
+}
+
+.trip-plan-empty {
+  color: #888;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.trip-plan-panel label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.75rem;
+  color: #555;
+  gap: 0.25rem;
+}
+
+.trip-plan-panel input,
+.trip-plan-panel textarea {
+  font: inherit;
+  padding: 0.4rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.trip-plan-budget-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.trip-plan-budget-row label {
+  flex: 1;
+}
+
+.trip-plan-panel button {
+  padding: 0.5rem;
+  border: none;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.trip-plan-panel button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.trip-plan-day {
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.trip-plan-day-title {
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+.trip-plan-day ul {
+  margin: 0;
+  padding-left: 1.1rem;
 }

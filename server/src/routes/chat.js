@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { db } from '../db/index.js';
 import { getChatCompletion } from '../services/llm.js';
 import { getActiveFacts, extractAndStoreFacts } from '../services/memory.js';
+import { extractAndApplyTripPlanUpdates } from '../services/tripPlanExtraction.js';
+import { getTripPlanForConversation, formatTripPlanForPrompt } from '../services/tripPlan.js';
 
 export const chatRouter = Router();
 
@@ -22,12 +24,23 @@ function titleFrom(text) {
   return text.length > 60 ? `${text.slice(0, 57)}...` : text;
 }
 
-function buildSystemPrompt(basePrompt) {
+function buildSystemPrompt(basePrompt, conversationId) {
   const activeFacts = getActiveFacts();
-  if (activeFacts.length === 0) return basePrompt;
+  const todayLine = `\n\nToday's date is ${new Date().toISOString().slice(0, 10)}. Use this to resolve relative or partial dates the traveler mentions (e.g. "next month", "June 5") to actual future dates.`;
 
-  const factsList = activeFacts.map((f) => `- ${f.fact}`).join('\n');
-  return `${basePrompt}\n\nWhat you already know about this traveler from earlier conversations:\n${factsList}\n\nUse this naturally when relevant; don't ask the traveler to repeat information you already have.`;
+  let prompt = basePrompt + todayLine;
+
+  if (activeFacts.length > 0) {
+    const factsList = activeFacts.map((f) => `- ${f.fact}`).join('\n');
+    prompt += `\n\nWhat you already know about this traveler from earlier conversations:\n${factsList}\n\nUse this naturally when relevant; don't ask the traveler to repeat information you already have.`;
+  }
+
+  // Fetched fresh on every request, so edits made directly in the trip-plan
+  // panel (not just through chat) are visible right away.
+  const plan = getTripPlanForConversation(conversationId);
+  prompt += `\n\nCurrent trip plan for this conversation (the traveler can also edit this directly in the app - treat it as ground truth and stay consistent with it):\n${formatTripPlanForPrompt(plan)}`;
+
+  return prompt;
 }
 
 chatRouter.post('/', async (req, res) => {
@@ -52,7 +65,7 @@ chatRouter.post('/', async (req, res) => {
   insertMessage.run(convId, 'user', text, new Date().toISOString());
 
   const { system_prompt: basePrompt } = getSystemPrompt.get();
-  const systemPrompt = buildSystemPrompt(basePrompt);
+  const systemPrompt = buildSystemPrompt(basePrompt, convId);
   const history = listMessages.all(convId);
   const llmMessages = [{ role: 'system', content: systemPrompt }, ...history];
 
@@ -76,8 +89,12 @@ chatRouter.post('/', async (req, res) => {
     reply: { role: 'assistant', content: replyContent },
   });
 
-  // Runs after the response is sent; failures here shouldn't affect the chat reply.
-  extractAndStoreFacts({ conversationId: convId, userMessage: text, assistantReply: replyContent }).catch(
-    (err) => console.error('Fact extraction failed:', err),
+  // Both run after the response is sent; failures here shouldn't affect the chat reply.
+  extractAndStoreFacts({
+    conversationId: convId,
+    exchangeText: `Latest exchange:\nTraveler: ${text}\nAdvisor: ${replyContent}`,
+  }).catch((err) => console.error('Fact extraction failed:', err));
+  extractAndApplyTripPlanUpdates({ conversationId: convId, userMessage: text, assistantReply: replyContent }).catch(
+    (err) => console.error('Trip plan extraction failed:', err),
   );
 });
