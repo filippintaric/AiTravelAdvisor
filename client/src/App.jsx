@@ -7,12 +7,35 @@ import SettingsPage from './components/SettingsPage.jsx';
 import { sendMessage } from './api/chat.js';
 import { listConversations, getConversation, deleteConversation } from './api/conversations.js';
 
+// Best-effort guess at what the advisor is likely doing, based on the
+// traveler's own wording - the backend runs any tool calls internally before
+// a single response comes back, so this can't know for certain which (if
+// any) tool actually gets called; it's a UI nicety, not a real signal.
+function guessPendingText(message) {
+  const lower = message.toLowerCase();
+  if (/\b(weather|temperature|forecast|rain|snow|climate)\b/.test(lower)) {
+    return 'Checking the weather…';
+  }
+  if (
+    /\b(exchange rate|currency|convert|exchange|usd|eur|gbp|jpy|chf|cad|aud|dollars?|euros?|pounds?|yen)\b/.test(
+      lower,
+    )
+  ) {
+    return 'Looking up the exchange rate…';
+  }
+  if (/\b(visa|visas|passport requirement)\b/.test(lower)) {
+    return 'Checking visa requirements…';
+  }
+  return 'Thinking…';
+}
+
 export default function App() {
   const [view, setView] = useState('chat'); // 'chat' | 'settings'
   const [conversations, setConversations] = useState([]);
   const [conversationId, setConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
+  const [pendingText, setPendingText] = useState('');
   const [tripPlanRefreshKey, setTripPlanRefreshKey] = useState(0);
 
   const refreshConversations = useCallback(async () => {
@@ -57,6 +80,7 @@ export default function App() {
   async function handleSend(content) {
     setMessages((prev) => [...prev, { role: 'user', content }]);
     setSending(true);
+    setPendingText(guessPendingText(content));
     try {
       const data = await sendMessage(conversationId, content);
       setConversationId(data.conversationId);
@@ -70,6 +94,7 @@ export default function App() {
       setMessages((prev) => [...prev, { role: 'assistant', content: `Error: ${err.message}` }]);
     } finally {
       setSending(false);
+      setPendingText('');
     }
   }
 
@@ -107,7 +132,7 @@ export default function App() {
             onDelete={handleDelete}
           />
           <div className="chat-pane">
-            <MessageList messages={messages} />
+            <MessageList messages={messages} pendingText={pendingText} />
             <ChatInput onSend={handleSend} disabled={sending} />
           </div>
           <TripPlanPanel conversationId={conversationId} refreshKey={tripPlanRefreshKey} />

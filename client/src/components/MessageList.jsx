@@ -1,5 +1,7 @@
-export default function MessageList({ messages }) {
-  if (messages.length === 0) {
+import TypingIndicator from './TypingIndicator.jsx';
+
+export default function MessageList({ messages, pendingText }) {
+  if (messages.length === 0 && !pendingText) {
     return <div className="message-list empty">Ask me anything about your next trip.</div>;
   }
 
@@ -10,6 +12,7 @@ export default function MessageList({ messages }) {
           {m.content}
         </div>
       ))}
+      {pendingText && <TypingIndicator text={pendingText} />}
     </div>
   );
 }
