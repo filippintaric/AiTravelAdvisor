@@ -28,7 +28,7 @@ function titleFrom(text) {
 function buildSystemPrompt(basePrompt, conversationId) {
   const activeFacts = getActiveFacts();
   const todayLine = `\n\nToday's date is ${new Date().toISOString().slice(0, 10)}. Use this to resolve relative or partial dates the traveler mentions (e.g. "next month", "June 5") to actual future dates.`;
-  const toolsLine = `\n\nYou have live tools available for current weather and currency exchange rates. Call them whenever the traveler's question depends on real-time data instead of guessing or relying on outdated knowledge.`;
+  const toolsLine = `\n\nYou have tools available for current weather, currency exchange rates, and visa requirements. Call the weather/exchange-rate tools whenever the traveler's question depends on real-time data instead of guessing or relying on outdated knowledge. The visa tool has no live authoritative source - it will tell you so - so always relay its caveat to the traveler and tell them to verify with the destination's embassy or official e-visa portal.`;
 
   let prompt = basePrompt + todayLine + toolsLine;
 

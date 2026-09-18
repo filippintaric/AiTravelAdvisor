@@ -1,5 +1,6 @@
 import { getWeather } from './weather.js';
 import { getExchangeRate } from './exchangeRate.js';
+import { getVisaRequirements } from './visaRequirements.js';
 
 // OpenRouter/OpenAI-format tool schemas, sent as `tools` on the chat request
 // so the model can decide for itself when live data is needed.
@@ -48,11 +49,34 @@ export const TOOL_SCHEMAS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'get_visa_requirements',
+      description:
+        'Look up visa requirements for a traveler\'s nationality visiting a given destination. Use this whenever the traveler asks about visa requirements. Note: no authoritative live source is available for this - the tool will tell you that explicitly, and you must pass that caveat on to the traveler alongside your best general-knowledge answer, telling them to verify with the destination\'s embassy or official e-visa portal.',
+      parameters: {
+        type: 'object',
+        properties: {
+          nationality: {
+            type: 'string',
+            description: 'The traveler\'s nationality/passport country, e.g. "Croatian" or "United States".',
+          },
+          destination: {
+            type: 'string',
+            description: 'The destination country the traveler wants to visit, e.g. "Japan".',
+          },
+        },
+        required: ['nationality', 'destination'],
+      },
+    },
+  },
 ];
 
 const HANDLERS = {
   get_weather: getWeather,
   get_exchange_rate: getExchangeRate,
+  get_visa_requirements: getVisaRequirements,
 };
 
 export async function callTool(name, args) {
