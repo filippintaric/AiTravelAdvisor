@@ -5,8 +5,35 @@
 
 ## 1. Setup & run
 
-<!-- The exact command(s) to get the app running on a clean machine, plus any
-prerequisites. We will follow these literally. -->
+**Prerequisites:**
+- Docker and Docker Compose (Docker Desktop on Windows/macOS, or Docker Engine + the Compose plugin on Linux).
+- An [OpenRouter](https://openrouter.ai/) API key. Free to create; the app calls OpenRouter (not Anthropic directly) for all LLM requests. Without a key, the app still starts and the UI loads, but every chat message will fail with a clear error.
+
+**Steps, from the repository root:**
+
+```bash
+cp server/.env.example server/.env
+```
+
+Open `server/.env` and set `OPENROUTER_API_KEY` to your key:
+
+```
+OPENROUTER_API_KEY=sk-or-v1-...
+OPENROUTER_MODEL=anthropic/claude-sonnet-5
+```
+
+Then start everything with a single command:
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:3000**.
+
+**Notes:**
+- `--build` is only needed the first time (or after pulling code changes); plain `docker compose up` is enough afterwards.
+- SQLite data lives in a named Docker volume (`sqlite-data`) and survives restarts. To stop the app: `docker compose down` (keeps data). To reset all data: `docker compose down -v`.
+- `server/.env` is intentionally gitignored (it holds your API key) — `docker compose up` will still build and start without it, it just won't be able to answer chat messages until the key is added.
 
 ## 2. Architecture overview
 

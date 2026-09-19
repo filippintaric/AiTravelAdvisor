@@ -79,6 +79,41 @@ const HANDLERS = {
   get_visa_requirements: getVisaRequirements,
 };
 
+// Mirrors each tool's declared parameters above. Defensive boundary: even if
+// a future extraction/tool-schema change or an unexpected model response
+// tried to pass extra fields (e.g. traveler_facts or trip-plan content),
+// only these exact narrow fields - length-capped - ever reach a handler or
+// an external API call. Not fixing a known leak (there isn't one today);
+// making that property structural instead of incidental.
+const TOOL_PARAM_SCHEMAS = {
+  get_weather: { location: 'string' },
+  get_exchange_rate: { from: 'string', to: 'string', amount: 'number?' },
+  get_visa_requirements: { nationality: 'string', destination: 'string' },
+};
+
+const MAX_STRING_LENGTH = 200;
+
+function sanitizeArgs(name, args) {
+  const schema = TOOL_PARAM_SCHEMAS[name];
+  if (!schema) return {};
+
+  const clean = {};
+  for (const [key, type] of Object.entries(schema)) {
+    const optional = type.endsWith('?');
+    const baseType = optional ? type.slice(0, -1) : type;
+    const value = args?.[key];
+    if (value === undefined || value === null) continue;
+
+    if (baseType === 'string') {
+      clean[key] = String(value).slice(0, MAX_STRING_LENGTH);
+    } else if (baseType === 'number') {
+      const num = Number(value);
+      if (Number.isFinite(num)) clean[key] = num;
+    }
+  }
+  return clean;
+}
+
 export async function callTool(name, args) {
   const handler = HANDLERS[name];
   if (!handler) {
@@ -86,7 +121,7 @@ export async function callTool(name, args) {
   }
 
   try {
-    return await handler(args || {});
+    return await handler(sanitizeArgs(name, args));
   } catch (err) {
     console.error(`Tool "${name}" failed:`, err);
     return { error: 'The tool call failed unexpectedly.' };
