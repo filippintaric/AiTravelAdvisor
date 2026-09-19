@@ -29,6 +29,25 @@ function guessPendingText(message) {
   return 'Thinking…';
 }
 
+// Per-viewer convenience only (which side panels are collapsed) - safe to no-op
+// if storage is unavailable (private browsing, etc.), never anything load-bearing.
+function readStoredBool(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : raw === 'true';
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStoredBool(key, value) {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    // ignore - collapse state just won't survive a reload
+  }
+}
+
 export default function App() {
   const [view, setView] = useState('chat'); // 'chat' | 'settings'
   const [conversations, setConversations] = useState([]);
@@ -37,6 +56,28 @@ export default function App() {
   const [sending, setSending] = useState(false);
   const [pendingText, setPendingText] = useState('');
   const [tripPlanRefreshKey, setTripPlanRefreshKey] = useState(0);
+  const [leftPanelCollapsed, setLeftPanelCollapsed] = useState(() =>
+    readStoredBool('leftPanelCollapsed', false),
+  );
+  const [rightPanelCollapsed, setRightPanelCollapsed] = useState(() =>
+    readStoredBool('rightPanelCollapsed', false),
+  );
+
+  function toggleLeftPanel() {
+    setLeftPanelCollapsed((prev) => {
+      const next = !prev;
+      writeStoredBool('leftPanelCollapsed', next);
+      return next;
+    });
+  }
+
+  function toggleRightPanel() {
+    setRightPanelCollapsed((prev) => {
+      const next = !prev;
+      writeStoredBool('rightPanelCollapsed', next);
+      return next;
+    });
+  }
 
   const refreshConversations = useCallback(async () => {
     try {
@@ -124,18 +165,44 @@ export default function App() {
         <SettingsPage />
       ) : (
         <div className="app">
-          <ConversationList
-            conversations={conversations}
-            selectedId={conversationId}
-            onSelect={handleSelect}
-            onNew={handleNew}
-            onDelete={handleDelete}
-          />
+          <div className={`side-panel side-panel-left ${leftPanelCollapsed ? 'collapsed' : ''}`}>
+            {!leftPanelCollapsed && (
+              <ConversationList
+                conversations={conversations}
+                selectedId={conversationId}
+                onSelect={handleSelect}
+                onNew={handleNew}
+                onDelete={handleDelete}
+              />
+            )}
+            <button
+              type="button"
+              className="panel-toggle"
+              onClick={toggleLeftPanel}
+              title={leftPanelCollapsed ? 'Show conversations' : 'Hide conversations'}
+            >
+              {leftPanelCollapsed ? '›' : '‹'}
+            </button>
+          </div>
+
           <div className="chat-pane">
             <MessageList messages={messages} pendingText={pendingText} />
             <ChatInput onSend={handleSend} disabled={sending} />
           </div>
-          <TripPlanPanel conversationId={conversationId} refreshKey={tripPlanRefreshKey} />
+
+          <div className={`side-panel side-panel-right ${rightPanelCollapsed ? 'collapsed' : ''}`}>
+            <button
+              type="button"
+              className="panel-toggle"
+              onClick={toggleRightPanel}
+              title={rightPanelCollapsed ? 'Show trip plan' : 'Hide trip plan'}
+            >
+              {rightPanelCollapsed ? '‹' : '›'}
+            </button>
+            {!rightPanelCollapsed && (
+              <TripPlanPanel conversationId={conversationId} refreshKey={tripPlanRefreshKey} />
+            )}
+          </div>
         </div>
       )}
     </div>
