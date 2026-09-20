@@ -1,8 +1,5 @@
 # AI Advisor Chatbot — Filip Pintarić
 
-> Replace this file's placeholder sections with your own content as you work.
-> These seven sections are required (the last one optional) — see TASK.md for details.
-
 ## 1. Setup & run
 
 **Prerequisites:**
