@@ -15,3 +15,7 @@ __pycache__/
 client/dist/
 server/data/
 server/public/
+
+# Local Claude Code setup and its prompt log
+.claude/
+PROMPTS.jsonl
