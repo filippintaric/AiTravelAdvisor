@@ -2,6 +2,8 @@
 
 A travel advisor chatbot. It remembers facts about the traveler across conversations, keeps a structured trip plan that both the model and the user can edit, and looks up live weather and exchange rates while chatting.
 
+I built this as a take-home assignment.
+
 ## Features
 
 - **Chat with an AI travel advisor**, with multiple conversations listed in a sidebar.
