@@ -4,6 +4,10 @@ A travel advisor chatbot. It remembers facts about the traveler across conversat
 
 I built this as a take-home assignment.
 
+![Chat about a trip to Lisbon, with the conversation list on the left and the trip plan on the right](docs/screenshots/chat-and-trip-plan.png)
+
+*Example data: this conversation was written for the screenshot.*
+
 ## Features
 
 - **Chat with an AI travel advisor**, with multiple conversations listed in a sidebar.
